@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VESH PRIMA // Sovereign Concierge</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #050203;
+            --card: #0d0608;
+            --card-alt: #160a0e;
+            --border: #2c0e15;
+            --border-active: #dc2626;
+            --red: #dc2626;
+            --red-bright: #ef4444;
+            --red-soft: rgba(220, 38, 38, 0.12);
+            --red-deep: #7f1d1d;
+            --text: #fbf7f8;
+            --muted: #a38c92;
+            --dim: #5c454b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 16px 16px 100px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.12) 0%, transparent 65%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Шапка */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+        }
+
+        .brand-logo {
+            font-size: 1.15rem;
+            font-weight: 900;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+        .brand-logo span { color: var(--red-bright); }
+
+        .protocol-status {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: var(--red-bright);
+            background: var(--red-soft);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 5px 9px;
+            border-radius: 6px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .protocol-status:active { transform: scale(0.96); }
+
+        /* Всплывающая плашка с пояснением Ultra-Fresh */
+        .protocol-tip {
+            display: none;
+            background: linear-gradient(180deg, var(--card-alt) 0%, var(--card) 100%);
+            border: 1px solid var(--red-bright);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.74rem;
+            color: var(--text);
+            line-height: 1.4;
+            animation: fadeIn 0.2s ease-out forwards;
+            box-shadow: 0 4px 18px rgba(220, 38, 38, 0.25);
+        }
+        .protocol-tip.active { display: block; }
+        .protocol-tip strong { color: var(--red-bright); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Селектор Хабов */
+        .hub-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .hub-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .hub-btn.active {
+            background: var(--red-soft);
+            border-color: var(--red-bright);
+            box-shadow: 0 0 14px rgba(220, 38, 38, 0.25);
+        }
+
+        .hub-name {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .hub-btn.active .hub-name { color: var(--red-bright); }
+
+        .hub-state {
+            font-size: 0.62rem;
+            color: var(--dim);
+            margin-top: 2px;
+            font-weight: 700;
+        }
+        .hub-btn.active .hub-state { color: var(--red); }
+
+        /* Карточки */
+        .card {
+            background: linear-gradient(180deg, var(--card) 0%, var(--card-alt) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .card.alpha {
+            border-color: var(--red-bright);
+            background: linear-gradient(180deg, #18090d 0%, #0c0406 100%);
+            box-shadow: 0 12px 36px rgba(220, 38, 38, 0.2);
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: -0.01em;
+        }
+
+        .card-price {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--red-bright);
+            text-align: right;
+            white-space: nowrap;
+        }
+        .card-price span {
+            font-size: 0.65rem;
+            display: block;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .card-desc {
+            font-size: 0.78rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        /* Иерархический список спецификации */
+        .spec-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 4px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+        }
+
+        .spec-main {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .spec-item {
+            font-size: 0.76rem;
+            color: var(--text);
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .spec-bullet {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--red-bright);
+            margin-top: 5px;
+            flex-shrink: 0;
+        }
+
+        /* Подпункты */
+        .sub-list {
+            margin-left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-left: 1px dashed rgba(220, 38, 38, 0.4);
+            padding-left: 8px;
+            margin-top: 2px;
+        }
+
+        .sub-item {
+            font-size: 0.72rem;
+            color: var(--muted);
+            line-height: 1.35;
+        }
+
+        /* Интерактивный триггер для органов */
+        .organs-trigger {
+            color: var(--red-bright);
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .organs-trigger:active { opacity: 0.75; }
+
+        /* Раскрывающийся список органов */
+        .organs-dropdown {
+            display: none;
+            background: #090305;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-top: 4px;
+            font-size: 0.7rem;
+            color: var(--text);
+            line-height: 1.5;
+            animation: fadeIn 0.18s ease-out forwards;
+        }
+        .organs-dropdown.active { display: block; }
+        .organs-dropdown strong { color: var(--red-bright); display: block; margin-bottom: 2px; }
+
+        .btn-select {
+            background: linear-gradient(135deg, var(--red-bright) 0%, var(--red-deep) 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 13px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            margin-top: 4px;
+            box-shadow: 0 4px 18px rgba(220, 38, 38, 0.35);
+        }
+        .btn-select:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        /* Форма Консьержа */
+        .concierge-form {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--card-alt);
+            border: 1px solid var(--red-bright);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 8px 25px rgba(220, 38, 38, 0.3);
+        }
+        .concierge-form.active { display: flex; }
+
+        .input-field {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 11px 12px;
+            color: var(--text);
+            font-size: 0.82rem;
+            outline: none;
+        }
+        .input-field:focus { border-color: var(--red-bright); }
+
+        .btn-submit {
+            background: var(--red-bright);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-weight: 900;
+            font-size: 0.82rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-top: 4px;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+        }
+        .btn-submit:active { transform: scale(0.98); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Шапка -->
+    <div class="header">
+        <div class="brand-logo">VESH <span>PRIMA</span></div>
+        <div class="protocol-status" id="btn-ultra-tip" onclick="toggleUltraTip()">Ultra-Fresh 36°C ▾</div>
+    </div>
+
+    <!-- Всплывающая плашка-пояснение -->
+    <div class="protocol-tip" id="ultra-tip">
+        <strong>Протокол Ultra-Fresh (+36°C):</strong> Доставка сразу, пока еще тёплое. Забор органов и крови напрямую из-под ножа при убое, герметизация в стекле и транспортировка в термобоксе без охлаждения и заветривания.
+    </div>
+
+    <!-- Переключатель Узлов -->
+    <div class="hub-selector">
+        <div class="hub-btn active" id="hub-spb" onclick="selectHub('spb')">
+            <div class="hub-name">СПб</div>
+            <div class="hub-state">Активен</div>
+        </div>
+        <div class="hub-btn" id="hub-msk" onclick="selectHub('msk')">
+            <div class="hub-name">МСК</div>
+            <div class="hub-state">Предзаказ</div>
+        </div>
+        <div class="hub-btn" id="hub-sochi" onclick="selectHub('sochi')">
+            <div class="hub-name">Сочи</div>
+            <div class="hub-state">Предзаказ</div>
+        </div>
+    </div>
+
+    <!-- Каталог для СПб -->
+    <div id="content-spb" class="hub-content">
+        <!-- Флагман ALPHA-1 -->
+        <div class="card alpha">
+            <div class="card-head">
+                <div>
+                    <div class="card-title">ALPHA-1 CYCLE</div>
+                    <div class="card-desc" style="margin-top:2px;">Персональный забойный цикл</div>
+                </div>
+                <div class="card-price">100 000 ₽ <span>/ забой</span></div>
+            </div>
+
+            <div class="spec-list">
+                <!-- Пункт 1: Спектр быка -->
+                <div class="spec-main">
+                    <div class="spec-item">
+                        <div class="spec-bullet"></div>
+                        <span>Весь анатомический спектр 1 быка Grass-Fed</span>
+                    </div>
+                    <!-- Подпункты -->
+                    <div class="sub-list">
+                        <div class="sub-item">
+                            • <span class="organs-trigger" onclick="toggleOrgans()">Все органы</span> + кровь в тёплом стекле
+                            <!-- Раскрывающийся список органов -->
+                            <div class="organs-dropdown" id="organs-dropdown">
+                                <strong>Полный анатомический спектр туши:</strong>
+                                Печень (целиком), мозг цельный, костный мозг (спилы), глаза, сердце, лёгкие, почки, селезёнка, язык, тимус (сладкое мясо), семенники (яички), рубец, суставной коллаген.
+                            </div>
+                        </div>
+                        <div class="sub-item">• 15 кг мяса премиальных отрубов</div>
+                    </div>
+                </div>
+
+                <!-- Пункт 2: Молочный стол -->
+                <div class="spec-item">
+                    <div class="spec-bullet"></div>
+                    <span>Парное молоко и молочная продукция</span>
+                </div>
+
+                <!-- Пункт 3: Фруктовый контур -->
+                <div class="spec-item">
+                    <div class="spec-bullet"></div>
+                    <span>Сезонный фруктовый контур высшей категории</span>
+                </div>
+            </div>
+
+            <button class="btn-select" onclick="openConcierge('Квота ALPHA-1 (СПб, 100k)')">Запросить квоту</button>
+        </div>
+
+        <!-- Позиция: Фруктово-ботанический контур -->
+        <div class="card">
+            <div class="card-head">
+                <div>
+                    <div class="card-title">BOTANICAL & FRUIT</div>
+                    <div class="card-desc" style="margin-top:2px;">Сезонный фруктовый стол</div>
+                </div>
+                <div class="card-price">25 000 ₽ <span>/ корзина</span></div>
+            </div>
+
+            <div class="card-desc">
+                Прямые поставки дикоросов и спелых плодов без обработки газом, парафином и химией. Только естественное созревание на ветке.
+            </div>
+
+            <button class="btn-select" onclick="openConcierge('Корзина BOTANICAL & FRUIT (СПб, 25k)')">Заказать контур</button>
+        </div>
+
+        <!-- Позиция: Точечный забор органов -->
+        <div class="card">
+            <div class="card-head">
+                <div>
+                    <div class="card-title">SINGLE ORGAN LOCK</div>
+                    <div class="card-desc" style="margin-top:2px;">Резерв парного органа</div>
+                </div>
+                <div class="card-price">от 15 000 ₽ <span>/ партия</span></div>
+            </div>
+
+            <div class="card-desc">
+                Фиксация конкретной позиции с забоя (цельный мозг, вся кровь в стекле или вся печень) в день убоя.
+            </div>
+
+            <button class="btn-select" onclick="openConcierge('Запрос SINGLE ORGAN LOCK (СПб)')">Зарезервировать</button>
+        </div>
+    </div>
+
+    <!-- Лист ожидания для МСК и Сочи -->
+    <div id="content-standby" class="card hidden">
+        <div class="card-title" id="standby-title">ХАБ МОСКВА</div>
+        <div class="card-desc" id="standby-desc">
+            Узел находится в процессе формирования закрытого пула резидентов. Оставьте заявку на приоритетный доступ к первому забойному циклу.
+        </div>
+        <button class="btn-select" onclick="openConcierge('Лист ожидания: Хаб ' + currentHub.toUpperCase())">Встать в лист ожидания</button>
+    </div>
+
+    <!-- Форма Консьержа -->
+    <div class="concierge-form" id="concierge-form">
+        <div style="font-size:0.82rem; font-weight:800; color:var(--red-bright);" id="form-target">Запрос VESH PRIMA</div>
+        
+        <input type="text" class="input-field" id="client-id" placeholder="Ваш Telegram (@username) или телефон">
+        <input type="text" class="input-field" id="client-note" placeholder="Адрес резиденции / Дополнительные пожелания">
+
+        <button class="btn-submit" onclick="sendConciergeRequest()">Передать Консьержу</button>
+    </div>
+</div>
+
+<script>
+    let currentHub = 'spb';
+    let currentTarget = '';
+
+    function toggleUltraTip() {
+        const tip = document.getElementById('ultra-tip');
+        tip.classList.toggle('active');
+    }
+
+    function toggleOrgans() {
+        const dropdown = document.getElementById('organs-dropdown');
+        dropdown.classList.toggle('active');
+    }
+
+    function selectHub(hub) {
+        currentHub = hub;
+        document.querySelectorAll('.hub-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`hub-${hub}`).classList.add('active');
+
+        const spbContent = document.getElementById('content-spb');
+        const standbyContent = document.getElementById('content-standby');
+
+        if (hub === 'spb') {
+            spbContent.classList.remove('hidden');
+            standbyContent.classList.add('hidden');
+        } else {
+            spbContent.classList.add('hidden');
+            standbyContent.classList.remove('hidden');
+
+            const hubNames = { msk: 'МОСКВА', sochi: 'СОЧИ / КРАСНАЯ ПОЛЯНА' };
+            document.getElementById('standby-title').innerText = `ХАБ ${hubNames[hub]}`;
+        }
+        document.getElementById('concierge-form').classList.remove('active');
+    }
+
+    function openConcierge(targetName) {
+        currentTarget = targetName;
+        document.getElementById('form-target').innerText = targetName;
+        document.getElementById('concierge-form').classList.add('active');
+        document.getElementById('concierge-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function sendConciergeRequest() {
+        const client = document.getElementById('client-id').value.trim();
+        const note = document.getElementById('client-note').value.trim();
+
+        if (!client) {
+            alert('Пожалуйста, укажите контакт для связи (Telegram или телефон).');
+            return;
+        }
+
+        const summary = `ВХОДЯЩИЙ ЗАПРОС VESH PRIMA:\n\nУзел: ${currentHub.toUpperCase()}\nЦель: ${currentTarget}\nРезидент: ${client}\nДетали: ${note || 'Не указаны'}`;
+
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.sendData) {
+            window.Telegram.WebApp.sendData(summary);
+        } else {
+            alert('Запрос сформирован и передан в систему VESH Concierge:\n\n' + summary);
+        }
+
+        document.getElementById('concierge-form').classList.remove('active');
+        document.getElementById('client-id').value = '';
+        document.getElementById('client-note').value = '';
+    }
+
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    }
+</script>
+
+</body>
+</html>
