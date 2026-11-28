@@ -349,7 +349,7 @@
         <strong>Протокол Ultra-Fresh (+36°C):</strong> Доставка сразу, пока еще тёплое. Забор органов и крови напрямую из-под ножа при убое, герметизация в стекле и транспортировка в термобоксе без охлаждения и заветривания.
     </div>
 
-    <!-- Переключатель Узлов -->
+    <!-- Переключатель Хабов -->
     <div class="hub-selector">
         <div class="hub-btn active" id="hub-spb" onclick="selectHub('spb')">
             <div class="hub-name">СПб</div>
@@ -465,68 +465,117 @@
 </div>
 
 <script>
-// ВМЕСТО ТОКЕНА И CHAT_ID ПРОСТО УКАЗЫВАЕШЬ СВОЙ БЕЗОПАСНЫЙ ШЛЮЗ:
-const GATEWAY_URL = "https://prima.celovec00.workers.dev/";
+    // ==========================================
+    // ⚙️ ССЫЛКА НА ТВОЙ БЕЗОПАСНЫЙ CLOUDFLARE WORKER:
+    // (Вставь сюда полный URL своего воркера)
+    // ==========================================
+    const GATEWAY_URL = "https://твой-воркер.workers.dev";
+    // ==========================================
 
-async function sendConciergeRequest() {
-    const clientInput = document.getElementById('client-id');
-    const noteInput = document.getElementById('client-note');
-    const submitBtn = document.getElementById('btn-submit-action');
+    let currentHub = 'spb';
+    let currentTarget = '';
 
-    const client = clientInput.value.trim();
-    const note = noteInput.value.trim();
-
-    if (!client) {
-        alert('Пожалуйста, укажите контакт для связи (Telegram или телефон).');
-        return;
+    function toggleUltraTip() {
+        const tip = document.getElementById('ultra-tip');
+        tip.classList.toggle('active');
     }
 
-    submitBtn.disabled = true;
-    submitBtn.innerText = 'ПЕРЕДАЧА В ШЛЮЗ...';
+    function toggleOrgans() {
+        const dropdown = document.getElementById('organs-dropdown');
+        dropdown.classList.toggle('active');
+    }
 
-    const textMessage = `🩸 <b>ВХОДЯЩИЙ ЗАПРОС VESH PRIMA</b>\n\n` +
-                        `🏛 <b>Узел:</b> ${currentHub.toUpperCase()}\n` +
-                        `🎯 <b>Цель:</b> ${currentTarget}\n` +
-                        `👤 <b>Резидент:</b> <code>${client}</code>\n` +
-                        `📝 <b>Детали:</b> ${note || 'Не указаны'}\n` +
-                        `⏱️ <b>Время:</b> ${new Date().toLocaleString('ru-RU')}`;
+    function selectHub(hub) {
+        currentHub = hub;
+        document.querySelectorAll('.hub-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`hub-${hub}`).classList.add('active');
 
-    try {
-        // Запрос уходит на Cloudflare, а не напрямую в Telegram
-        const response = await fetch(GATEWAY_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: textMessage })
-        });
+        const spbContent = document.getElementById('content-spb');
+        const standbyContent = document.getElementById('content-standby');
 
-        const resData = await response.json();
-
-        if (resData.ok) {
-            submitBtn.innerText = 'ПЕРЕДАНО КОНСЬЕРЖУ ✓';
-            submitBtn.style.background = 'var(--ok)';
-            submitBtn.style.color = '#000';
-
-            setTimeout(() => {
-                alert('Запрос зафиксирован. Консьерж свяжется с вами для подтверждения квоты.');
-                document.getElementById('concierge-form').classList.remove('active');
-                clientInput.value = '';
-                noteInput.value = '';
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'Передать Консьержу';
-                submitBtn.style.background = 'var(--red-bright)';
-                submitBtn.style.color = '#fff';
-            }, 400);
+        if (hub === 'spb') {
+            spbContent.classList.remove('hidden');
+            standbyContent.classList.add('hidden');
         } else {
-            throw new Error(resData.error || 'Ошибка шлюза');
-        }
-    } catch (error) {
-        console.error('Ошибка:', error);
-        alert('Сбой связи: ' + error.message);
-        submitBtn.disabled = false;
-        submitBtn.innerText = 'Передать Консьержу';
-    }
-}
+            spbContent.classList.add('hidden');
+            standbyContent.classList.remove('hidden');
 
+            const hubNames = { msk: 'МОСКВА', sochi: 'СОЧИ / КРАСНАЯ ПОЛЯНА' };
+            document.getElementById('standby-title').innerText = `ХАБ ${hubNames[hub]}`;
+        }
+        document.getElementById('concierge-form').classList.remove('active');
+    }
+
+    function openConcierge(targetName) {
+        currentTarget = targetName;
+        document.getElementById('form-target').innerText = targetName;
+        document.getElementById('concierge-form').classList.add('active');
+        document.getElementById('concierge-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function sendConciergeRequest() {
+        const clientInput = document.getElementById('client-id');
+        const noteInput = document.getElementById('client-note');
+        const submitBtn = document.getElementById('btn-submit-action');
+
+        const client = clientInput.value.trim();
+        const note = noteInput.value.trim();
+
+        if (!client) {
+            alert('Пожалуйста, укажите контакт для связи (Telegram или телефон).');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'ПЕРЕДАЧА В ШЛЮЗ...';
+
+        const textMessage = `🩸 <b>ВХОДЯЩИЙ ЗАПРОС VESH PRIMA</b>\n\n` +
+                            `🏛 <b>Узел:</b> ${currentHub.toUpperCase()}\n` +
+                            `🎯 <b>Цель:</b> ${currentTarget}\n` +
+                            `👤 <b>Резидент:</b> <code>${client}</code>\n` +
+                            `📝 <b>Детали:</b> ${note || 'Не указаны'}\n` +
+                            `⏱ <b>Время:</b> ${new Date().toLocaleString('ru-RU')}`;
+
+        try {
+            const response = await fetch(GATEWAY_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: textMessage })
+            });
+
+            const resData = await response.json();
+
+            if (resData.ok) {
+                submitBtn.innerText = 'ПЕРЕДАНО КОНСЬЕРЖУ ✓';
+                submitBtn.style.background = 'var(--ok)';
+                submitBtn.style.color = '#000';
+
+                setTimeout(() => {
+                    alert('Запрос зафиксирован. Консьерж свяжется с вами для подтверждения квоты.');
+                    document.getElementById('concierge-form').classList.remove('active');
+                    clientInput.value = '';
+                    noteInput.value = '';
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Передать Консьержу';
+                    submitBtn.style.background = 'var(--red-bright)';
+                    submitBtn.style.color = '#fff';
+                }, 400);
+
+            } else {
+                throw new Error(resData.error || resData.description || 'Ошибка шлюза');
+            }
+        } catch (error) {
+            console.error('Ошибка отправки:', error);
+            alert('Сбой связи: ' + error.message + '\nПроверьте GATEWAY_URL.');
+            submitBtn.disabled = false;
+            submitBtn.innerText = 'Передать Консьержу';
+        }
+    }
+
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    }
 </script>
 
 </body>
