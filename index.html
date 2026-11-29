@@ -465,12 +465,8 @@
 </div>
 
 <script>
-    // ==========================================
-    // ⚙️ ССЫЛКА НА ТВОЙ БЕЗОПАСНЫЙ CLOUDFLARE WORKER:
-    // (Вставь сюда полный URL своего воркера)
-    // ==========================================
+    // Точный URL твоего Cloudflare Worker:
     const GATEWAY_URL = "https://prima.celovec00.workers.dev";
-    // ==========================================
 
     let currentHub = 'spb';
     let currentTarget = '';
@@ -539,13 +535,24 @@
         try {
             const response = await fetch(GATEWAY_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                mode: 'cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
                 body: JSON.stringify({ text: textMessage })
             });
 
-            const resData = await response.json();
+            // Читаем сырой текст ответа, чтобы избежать ошибки JSON.parse при сбоях
+            const rawText = await response.text();
+            let resData = {};
+            try {
+                resData = JSON.parse(rawText);
+            } catch(e) {
+                resData = { ok: response.ok, raw: rawText };
+            }
 
-            if (resData.ok) {
+            if (response.ok && resData.ok !== false) {
                 submitBtn.innerText = 'ПЕРЕДАНО КОНСЬЕРЖУ ✓';
                 submitBtn.style.background = 'var(--ok)';
                 submitBtn.style.color = '#000';
@@ -562,7 +569,8 @@
                 }, 400);
 
             } else {
-                throw new Error(resData.error || resData.description || 'Ошибка шлюза');
+                const errMsg = resData.error || resData.description || rawText || ('HTTP ' + response.status);
+                throw new Error(errMsg);
             }
         } catch (error) {
             console.error('Ошибка отправки:', error);
